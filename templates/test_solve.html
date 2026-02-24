@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+
+{% block title %}
+Solve Test
+{% endblock %}
+
+{% block extra_css %}
+<style>
+
+.layout{
+    display:grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap:20px;
+    align-items:start;
+}
+
+/* TIMER */
+
+.timer-box{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+    font-size:28px;
+    font-weight:600;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+}
+
+/* MOTIVATION */
+
+.motivation-box{
+    margin-top:20px;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    font-size:14px;
+    color:#555;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+    min-height:120px;
+    transition:0.3s;
+}
+
+/* QUESTION CARD */
+
+.question-card{
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+    animation:fadeIn 0.4s;
+}
+
+.question-title{
+    font-size:20px;
+    margin-bottom:20px;
+    font-weight:500;
+}
+
+/* OPTIONS */
+
+.option{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px;
+    margin-bottom:10px;
+    border-radius:8px;
+    border:1px solid #eee;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.option:hover{
+    background:#f1f5f9;
+}
+
+.option input{
+    transform:scale(1.2);
+}
+
+/* NAV BUTTONS */
+
+.nav-buttons{
+    display:flex;
+    justify-content:space-between;
+    margin-top:20px;
+}
+
+.btn{
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:500;
+}
+
+.next{
+    background:#4f46e5;
+    color:white;
+}
+
+.next:hover{
+    background:#4338ca;
+}
+
+.back{
+    background:#e5e7eb;
+}
+
+/* QUESTION NUMBERS */
+
+.qnav{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+}
+
+.qnav-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.qnum{
+    padding:10px;
+    text-align:center;
+    border-radius:6px;
+    background:#f1f5f9;
+    cursor:pointer;
+}
+
+.qnum.active{
+    background:#4f46e5;
+    color:white;
+}
+.qnum.answered{
+background:#22c55e;
+color:white;
+}
+
+.qnum.skipped{
+background:#ef4444;
+color:white;
+}
+
+/* ANIMATION */
+
+@keyframes fadeIn{
+    from{
+        opacity:0;
+        transform:translateX(10px);
+    }
+    to{
+        opacity:1;
+        transform:translateX(0);
+    }
+}
+
+</style>
+{% endblock %}
+
+
+
+{% block content %}
+
+<h2 style="margin-bottom:20px;">{{ test.title }}</h2>
+
+<div class="layout">
+
+    <!-- LEFT -->
+
+    <div>
+
+        <div class="timer-box" id="timer">
+            10:00
+        </div>
+
+        <div class="motivation-box" id="motivation">
+            You can do it!
+        </div>
+
+    </div>
+
+
+    <!-- CENTER -->
+
+    <div class="question-card">
+
+        <div class="question-title" id="questionText">
+            Loading...
+        </div>
+
+        <div id="optionsBox">
+        </div>
+
+
+        <div class="nav-buttons">
+
+            <button class="btn back" onclick="prevQuestion()">
+                Back
+            </button>
+
+            <button class="btn next" onclick="nextQuestion()">
+                Next
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- RIGHT -->
+
+    <div class="qnav">
+
+        <div class="qnav-grid" id="qnav">
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+/* QUESTIONS FROM DJANGO */
+
+const questions = [
+{% for q in test.questions.all %}
+{
+    id: {{ q.id }},
+    text: "{{ q.body|escapejs }}",
+    options: [
+        {% for opt in q.option_set.all %}
+        {
+            id: {{ opt.id }},
+            text: "{{ opt.body|escapejs }}"
+        },
+        {% endfor %}
+    ]
+},
+{% endfor %}
+]
+
+
+let current = 0
+let answers = {}
+
+
+/* SHOW QUESTION */
+
+function showQuestion(index){
+
+    current = index
+
+    const q = questions[index]
+
+    document.getElementById("questionText").innerText = q.text
+
+    const box = document.getElementById("optionsBox")
+
+    box.innerHTML = ""
+
+    q.options.forEach(opt=>{
+
+        const checked = answers[q.id] == opt.id ? "checked" : ""
+
+        box.innerHTML += `
+        <label class="option">
+            <input type="radio"
+            name="option"
+            value="${opt.id}"
+            ${checked}
+            onchange="selectAnswer(${q.id},${opt.id})">
+
+            ${opt.text}
+        </label>
+        `
+    })
+
+    renderNav()
+}
+
+
+/* SELECT */
+
+function selectAnswer(qid, oid){
+    answers[qid] = oid
+}
+
+
+/* NEXT */
+
+function nextQuestion(){
+
+    if(current < questions.length - 1){
+        showQuestion(current + 1)
+    }else{
+        submitTest()
+    }
+}
+
+
+/* PREV */
+
+function prevQuestion(){
+
+    if(current > 0){
+        showQuestion(current - 1)
+    }
+}
+
+
+/* NAV GRID */
+
+function renderNav(){
+
+    const nav = document.getElementById("qnav")
+
+    nav.innerHTML = ""
+
+    questions.forEach((q,i)=>{
+
+        let cls = ""
+
+        if(answers[q.id]){
+            cls = "answered"
+        }else if(i < current){
+            cls = "skipped"
+        }
+
+        nav.innerHTML += `
+        <div onclick="showQuestion(${i})"
+        class="qnum ${cls}">
+        ${i+1}
+        </div>
+        `
+    })
+}
+
+
+/* TIMER */
+
+let seconds = 0
+
+function updateTimer(){
+
+    seconds++
+
+    const min = Math.floor(seconds/60)
+    const sec = seconds%60
+
+    document.getElementById("timer").innerText =
+    `${min}:${sec.toString().padStart(2,'0')}`
+}
+
+setInterval(updateTimer,1000)
+
+
+
+
+/* SUBMIT */
+
+function submitTest(){
+
+fetch(`/test/{{test.id}}/submit/`,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json",
+"X-CSRFToken":"{{ csrf_token }}"
+},
+
+body:JSON.stringify({
+
+name:"Guest",
+
+time:seconds,
+
+answers:answers
+
+})
+
+})
+.then(res=>res.json())
+.then(data=>{
+
+alert("Your score: "+data.point)
+
+window.location="/"
+
+})
+
+}
+
+function nextQuestion(){
+
+if(current < questions.length - 1){
+
+showQuestion(current + 1)
+
+}else{
+
+submitTest()
+
+}
+
+}
+
+
+/* MOTIVATION */
+
+const texts = [
+
+"You are doing great!",
+"Keep going!",
+"Success is near!",
+"Stay focused!",
+"Believe in yourself!",
+"Almost there!"
+
+]
+
+function motivation(){
+
+    const rand =
+    texts[Math.floor(Math.random()*texts.length)]
+
+    document.getElementById("motivation").innerText = rand
+
+}
+
+setInterval(motivation,5000)
+
+
+/* SECURITY */
+
+// prevent refresh
+window.onbeforeunload = function(){
+    return "Are you sure?"
+}
+
+// prevent tab switch detect
+document.addEventListener("visibilitychange", function(){
+
+    if(document.hidden){
+        alert("Do not leave the test!")
+    }
+
+})
+
+/* INIT */
+
+showQuestion(0)
+
+</script>
+
+
+{% endblock %}

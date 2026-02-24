@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}
+Home | Test Platform
+{% endblock %}
+
+
+{% block extra_css %}
+
+<style>
+
+.layout{
+    display:flex;
+    gap:30px;
+}
+
+/* LEFT SIDE */
+
+.tests{
+    flex:3;
+}
+
+.section-title{
+    font-size:22px;
+    font-weight:600;
+    margin-bottom:20px;
+}
+
+/* TEST CARD */
+
+.test-card{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-bottom:15px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+    transition:0.3s;
+}
+
+.test-card:hover{
+    transform:translateY(-3px);
+}
+
+.test-title{
+    font-size:18px;
+    font-weight:600;
+    margin-bottom:8px;
+}
+
+.test-description{
+    font-size:14px;
+    color:#666;
+    margin-bottom:10px;
+}
+
+.test-meta{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.level{
+    background:#eef2ff;
+    color:#4f46e5;
+    padding:4px 10px;
+    border-radius:5px;
+    font-size:13px;
+}
+
+.start-btn{
+    background:#4f46e5;
+    color:white;
+    padding:6px 14px;
+    border-radius:6px;
+    font-size:13px;
+}
+
+.start-btn:hover{
+    background:#4338ca;
+}
+
+
+/* RIGHT SIDE */
+
+.leaderboard{
+    flex:1;
+}
+
+.leaderboard-box{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.05);
+}
+
+.leaderboard-title{
+    font-size:18px;
+    font-weight:600;
+    margin-bottom:10px;
+}
+
+.placeholder{
+    color:#888;
+    font-size:14px;
+}
+
+</style>
+
+{% endblock %}
+
+
+
+{% block content %}
+
+<div class="layout">
+
+    <!-- TESTS -->
+
+    <div class="tests">
+
+        <div class="section-title">
+            Available Tests
+        </div>
+
+
+        {% for test in tests %}
+
+        <div class="test-card">
+
+            <div class="test-title">
+                {{ test.title }}
+            </div>
+
+            <div class="test-description">
+                {{ test.description }}
+            </div>
+
+            <div class="test-meta">
+
+                <div class="level">
+                    {{ test.level }}
+                </div>
+
+                <a href="{% url 'detail' test.id %}" class="start-btn">
+                    Test info
+                </a>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <p>No tests available.</p>
+
+        {% endfor %}
+
+
+    </div>
+
+
+    <!-- LEADERBOARD PLACE -->
+
+    <div class="leaderboard">
+
+        <div class="leaderboard-box">
+
+            <div class="leaderboard-title">
+                Leaderboard
+            </div>
+
+            <div class="placeholder">
+                Coming soon...
+            </div>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+{% endblock %}
